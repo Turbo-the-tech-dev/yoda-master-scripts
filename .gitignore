@@ -1,0 +1,18 @@
+# Bash
+*.log
+*.bak
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.sublime-*
+
+# Local config
+config.local.sh
+.env
