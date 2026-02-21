@@ -1,0 +1,61 @@
+#!/bin/bash
+
+# ==========================================
+# Script: Michael Myers (Archive & Purge)
+# ==========================================
+
+# 1. Establecer los entornos de destino.
+# El inicio del host Termux es accesible desde dentro de proot en /data/data/com.termux/files/home
+DIRS_TO_HUNT=("$HOME" "/data/data/com.termux/files/home")
+
+# 2. Crear la estructura de directorios inicial y el README
+echo "Configurando la estructura del Archivo Myers..."
+mkdir -p "$HOME/myers_archive/victims"
+cat << 'EOF' > "$HOME/myers_archive/README.md"
+# Archivo Michael Myers
+Todos los directorios procesados por este script se envían a repositorios privados de GitHub y posteriormente se eliminan del sistema de archivos local. Los archivos sueltos se salvan.
+EOF
+
+# 3. Comienza la caza
+for target_home in "${DIRS_TO_HUNT[@]}"; do
+    if [ -d "$target_home" ]; then
+        echo "Acechando el directorio: $target_home"
+        
+        # Iterar solo sobre directorios, ignorando archivos sueltos
+        for dir in "$target_home"/*/; do
+            
+            # Comprobar si es un directorio válido
+            if [ -d "$dir" ]; then
+                dir_name=$(basename "$dir")
+                
+                # Excluir directorios críticos del sistema y el propio espacio de trabajo del script
+                if [[ "$dir_name" == "proot-distro" || "$dir_name" == "myers_archive" || "$dir_name" == ".*" ]]; then
+                    continue
+                fi
+
+                echo "Archivando $dir_name en un repositorio privado de GitHub..."
+                
+                cd "$dir" || continue
+                
+                # Inicializar Git si no está presente
+                if [ ! -d ".git" ]; then
+                    git init -b main
+                fi
+                
+                git add .
+                git commit -m "Copia de seguridad automatizada de Michael Myers"
+                
+                # Crear repositorio privado y empujar a través de GitHub CLI
+                gh repo create "backup-$dir_name" --private --source=. --remote=origin --push
+                
+                cd ..
+                
+                # La Matanza: Eliminar el directorio, dejando intactos los archivos sueltos en el directorio principal
+                echo "Purgando $dir_name..."
+                rm -rf "$dir"
+            fi
+        done
+    fi
+done
+
+echo "Limpieza completada. Los archivos sueltos permanecen intactos."
